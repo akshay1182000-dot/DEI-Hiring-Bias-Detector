@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>DEI Hiring Bias Detector - Akshay_H007-24 (Prototype)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --muted:#6b7280;
+      --accent:#3b82f6;
+      --success:#10b981;
+      --warning:#f59e0b;
+      --danger:#ef4444;
+      --tile-shadow: 0 6px 18px rgba(15,23,42,0.06);
+      --radius:12px;
+      --mono: 'Segoe UI', Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    html,body{height:100%; margin:0; font-family:var(--mono); background:var(--bg); color:#0f172a;}
+    .container{max-width:1100px; margin:28px auto; padding:24px;}
+    header{display:flex; align-items:center; gap:16px; margin-bottom:18px;}
+    .logo{width:56px; height:56px; border-radius:10px; background:linear-gradient(135deg,var(--accent),#6366f1); display:flex; align-items:center; justify-content:center; color:white; font-weight:700; font-size:20px; box-shadow:var(--tile-shadow);}
+    h1{margin:0; font-size:20px;}
+    p.lead{margin:0; color:var(--muted); font-size:13px;}
+
+    .card { background:var(--card); border-radius:var(--radius); padding:18px; box-shadow:var(--tile-shadow); }
+    .grid{display:grid; grid-template-columns: 1fr 420px; gap:20px; margin-top:18px;}
+    .left { display:flex; flex-direction:column; gap:18px; }
+    textarea#jd_text { width:100%; min-height:200px; border-radius:10px; border:1px solid #e6eef8; padding:14px; font-size:14px; resize:vertical; box-sizing:border-box; line-height:1.45; background:linear-gradient(180deg,#fff,#fbfdff); }
+    .controls{display:flex; gap:8px; align-items:center;}
+    button.btn { border:0; padding:8px 14px; border-radius:8px; cursor:pointer; font-weight:600; }
+    button.primary { background:var(--accent); color:white; box-shadow:0 6px 14px rgba(59,130,246,0.18);}
+    button.ghost { background:#fff; border:1px solid #e6eef8; color:#334155; }
+
+    .right { display:flex; flex-direction:column; gap:14px; }
+    .tiles{display:flex; gap:12px;}
+    .tile{flex:1; padding:14px; border-radius:10px; background:linear-gradient(180deg,#fff,#fbfdff); box-shadow:var(--tile-shadow); text-align:left}
+    .tile h3{margin:0; font-size:13px; color:var(--muted)}
+    .tile .big{font-size:28px; font-weight:700; margin-top:6px; color:#0f172a}
+    .tile .sub{font-size:12px; color:var(--muted); margin-top:6px}
+
+    .result-card{margin-top:12px;}
+    .highlight-box{border:1px dashed #e6eef8; padding:12px; border-radius:10px; background:linear-gradient(180deg,#fff,#fcfeff); font-size:14px; line-height:1.45; white-space:pre-wrap;}
+    mark { background: linear-gradient(90deg,#fff1f0,#ffdce0); padding:2px 4px; border-radius:6px; font-weight:600; color:#7f1d1d; }
+    .badge { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; background:#f1f5f9; color:#0f172a; margin-right:6px;}
+    .recommend-list{margin:0; padding-left:18px; color:#0f172a;}
+    .recommend-list li{margin-bottom:8px;}
+
+    .status { height:10px; border-radius:8px; margin-top:8px; overflow:hidden;}
+    .status .bar { height:100%; width:100%; }
+
+    footer { margin-top:22px; color:var(--muted); font-size:13px; display:flex; justify-content:space-between; align-items:center;}
+    @media (max-width:1000px){
+      .grid{grid-template-columns: 1fr; }
+      .tiles{flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="logo">DEI</div>
+      <div>
+        <h1>DEI Hiring Bias Detector - Akshay_H007-24 (Prototype)</h1>
+        <p class="lead">Paste a Job Description to check for biased language, strict requirements, and inclusive phrasing suggestions.</p>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="left">
+        <div class="card">
+          <label for="jd_text" style="font-weight:600; color:#0f172a;">Paste Job Description (or type one):</label>
+          <form method="post" style="margin-top:8px;">
+            <textarea id="jd_text" name="jd_text" placeholder="Enter full job description here...">{{ jd_text }}</textarea>
+            <div class="controls" style="margin-top:10px;">
+              <button class="btn primary" type="submit">Analyze</button>
+              <button class="btn ghost" type="button" onclick="document.getElementById('jd_text').value='';">Clear</button>
+            </div>
+          </form>
+        </div>
+
+        {% if result %}
+        <div class="card result-card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h3 style="margin:0;">Analysis Summary</h3>
+              <p style="margin:4px 0 0; color:var(--muted); font-size:13px;">Automated advisory output — use with human review.</p>
+            </div>
+            <div style="text-align:right;">
+              <div class="badge">Prototype v1.0</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:10px; margin-top:12px; align-items:center;">
+            <div style="flex:1;">
+              <div style="display:flex; gap:10px;">
+                <div style="flex:1;">
+                  <strong>Fairness</strong>
+                  <div style="font-size:20px; margin-top:6px; font-weight:700;">{{ result.fairness_score }} / 100</div>
+                  <div class="status" aria-hidden="true">
+                    <!-- color bar driven by fairness value on server render -->
+                    <div class="bar" style="background: {% if result.fairness_score >= 70 %}linear-gradient(90deg,var(--success),#34d399){% elif result.fairness_score >= 40 %}linear-gradient(90deg,var(--warning),#fbbf24){% else %}linear-gradient(90deg,var(--danger),#fb7185){% endif %}; width: {{ result.fairness_score }}%;"></div>
+                  </div>
+                </div>
+                <div style="width:220px;">
+                  <strong>JD Bias Score</strong>
+                  <div style="font-size:18px; margin-top:6px; font-weight:700;">{{ result.jd_bias_score }} / 100</div>
+                  <div style="font-size:12px; color:var(--muted); margin-top:6px;">Masculine: {{ result.masculine_hits }}, Feminine: {{ result.feminine_hits }}, Excl: {{ result.exclusionary_hits }}</div>
+                </div>
+                <div style="width:160px;">
+                  <strong>Requirement Strictness</strong>
+                  <div style="font-size:18px; margin-top:6px; font-weight:700;">{{ result.requirement_strictness }} / 100</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <hr style="border:none; border-top:1px solid #eef2ff; margin:12px 0;">
+
+          <div>
+            <h4 style="margin:6px 0;">Highlighted JD (biased phrases marked)</h4>
+            <div class="highlight-box">
+              {{ result.highlighted_text | safe }}
+            </div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <h4 style="margin:6px 0;">Recommendations</h4>
+            <ul class="recommend-list">
+              {% if result.jd_bias_score >= 70 %}
+                <li><strong>High bias detected.</strong> Remove masculine-coded words and exclusionary phrases; rephrase for inclusivity.</li>
+              {% elif result.jd_bias_score >= 30 %}
+                <li>Moderate bias. Replace flagged words with suggested alternatives and review strict requirements.</li>
+              {% else %}
+                <li>Low bias. Good to go — consider inclusive phrasing and structured interviews to reduce selection bias.</li>
+              {% endif %}
+              {% if result.requirement_strictness >= 50 %}
+                <li>Relax strict experience or elite-institution requirements (e.g., "3+ years or equivalent experience").</li>
+              {% endif %}
+              <li>Use anonymized resume screening and structured interviews for fairer selection.</li>
+            </ul>
+          </div>
+
+        </div>
+        {% endif %}
+
+      </div>
+
+      <div class="right">
+        <div class="card">
+          <h3 style="margin:0 0 8px 0;">How it works</h3>
+          <p class="lead" style="margin:0 0 8px 0;">This prototype uses lexicons + simple heuristics to detect biased language and strict requirements in Job Descriptions. Outputs are advisory and intended for human review.</p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+            <div style="background:#f8fafc; padding:10px; border-radius:8px;">
+              <strong>Input</strong>
+              <div style="font-size:13px; color:var(--muted); margin-top:6px;">Raw JD text</div>
+            </div>
+            <div style="background:#f8fafc; padding:10px; border-radius:8px;">
+              <strong>Processing</strong>
+              <div style="font-size:13px; color:var(--muted); margin-top:6px;">Lexicon matching, pattern detection, scoring</div>
+            </div>
+            <div style="background:#f8fafc; padding:10px; border-radius:8px;">
+              <strong>Output</strong>
+              <div style="font-size:13px; color:var(--muted); margin-top:6px;">Scores, highlights, suggestions</div>
+            </div>
+            <div style="background:#f8fafc; padding:10px; border-radius:8px;">
+              <strong>Use</strong>
+              <div style="font-size:13px; color:var(--muted); margin-top:6px;">TA teams, hiring managers, recruiters</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px 0;">Notes & Safeguards</h3>
+          <ul style="margin:0; padding-left:18px; color:var(--muted);">
+            <li>Advisory only — do not auto-reject candidates based on this.</li>
+            <li>Do not attempt to infer protected attributes from resumes.</li>
+            <li>Keep lexicons updated and transparently logged for audits.</li>
+          </ul>
+        </div>
+
+        <div class="card" style="text-align:center;">
+          <div style="font-size:13px; color:var(--muted);">Want this as a demo ZIP or deployed link?</div>
+          <div style="margin-top:8px;">
+            <a href="/static/dei_bias_report.html" style="text-decoration:none;">
+              <button class="btn ghost">Download Demo Report</button>
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <footer>
+      <div>Made for: IIM Ranchi — Nonmarket Strategy for Grand Challenges</div>
+      <div>Prototype v1.0 • Lexicon rules • Advisory tool</div>
+    </footer>
+  </div>
+</body>
+</html>
